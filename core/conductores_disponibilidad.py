@@ -28,7 +28,7 @@ DISPONIBILIDAD_CONDUCTORES = {
     "Horacio Altamirano": {"sexo": "masculino", "turnos": {5: ["AM"]}},
     "Sergio Alegre": {"sexo": "masculino", "turnos": {}},
     "Gerardo Encina": {"sexo": "masculino", "turnos": {5: ["AM"]}},
-    "Karolaine Cardozo": {"sexo": "femenino", "turnos": {2: ["AM"]}},
+    "Karolaine Cardozo": {"sexo": "femenino", "turnos": {}},
     "Alejandra Dominguez": {"sexo": "femenino", "turnos": {1: ["AM"], 3: ["AM"]}},
     "Analia Israelson": {"sexo": "femenino", "turnos": {3: ["AM"]}},
     "Martin Altamirano": {"sexo": "masculino", "turnos": {}},
