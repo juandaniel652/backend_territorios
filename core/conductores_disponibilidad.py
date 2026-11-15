@@ -5,8 +5,8 @@ Configuración de disponibilidad por días (0=Lunes a 6=Domingo), turnos y sexo 
 
 DISPONIBILIDAD_CONDUCTORES = {
     "Fernando Israelson": {"sexo": "masculino", "turnos": {5: ["AM"]}},
-    "Esteban Salas": {"sexo": "masculino", "turnos": {1: ["AM"], 5: ["AM"]}},
-    "Jorge Cardozo": {"sexo": "masculino", "turnos": {5: ["PM"]}},
+    "Esteban Salas": {"sexo": "masculino", "turnos": {1: ["AM"], 4: ["AM"]}},
+    "Jorge Cardozo": {"sexo": "masculino", "turnos": {}},
     "Leandro Quiroz": {"sexo": "masculino", "turnos": {}},
     "Enrique Gracia": {"sexo": "masculino", "turnos": {}},
     "Rosario Quiroz": {"sexo": "femenino", "turnos": {0: ["AM"], 1: ["AM"], 2: ["AM"], 3: ["AM"], 4: ["AM"]}},
@@ -35,7 +35,7 @@ DISPONIBILIDAD_CONDUCTORES = {
     "Ricardo Torres": {"sexo": "masculino", "turnos": {}},
     "Araceli Altamirano": {"sexo": "femenino", "turnos": {}},
     "Jorge Peralta": {"sexo": "masculino", "turnos": {}},
-    "Francisco Cristaldo": {"sexo": "masculino", "turnos": {1: ["PM"], 3: ["PM"]}},
+    "Francisco Cristaldo": {"sexo": "masculino", "turnos": {}},
     "Lilia Ligeron": {"sexo": "femenino", "turnos": {1: ["AM"]}},
     "Andres Sanchez": {"sexo": "masculino", "turnos": {}},
     "Juan Ontiveros": {"sexo": "masculino", "turnos": {5: ["AM"]}},
