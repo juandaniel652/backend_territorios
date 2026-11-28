@@ -139,16 +139,16 @@ class AgendaQuincenalService:
 
         # Diccionario interno de negocio para formatear los horarios reales de la congregación
         mapeo_horarios = {
-            "Lunes PM": "Lunes 16:00 hs",
-            "Martes AM": "Martes 10:00 hs",
-            "Martes PM": "Martes 16:00 hs", # Si llega a haber otro turno, se puede mapear acá
-            "Miércoles AM": "Miércoles 10:00 hs",
-            "Jueves AM": "Jueves 10:00 hs",
-            "Jueves PM": "Jueves 16:00 hs",
-            "Viernes AM": "Viernes 10:00 hs",
-            "Viernes PM": "Viernes 16:00 hs",
+            "Lunes PM": "Lunes 17:00 hs",
+            "Martes AM": "Martes 09:30 hs",
+            "Martes PM": "Martes 17:00 hs", # Si llega a haber otro turno, se puede mapear acá
+            "Miércoles AM": "Miércoles 09:30 hs",
+            "Jueves AM": "Jueves 09:30 hs",
+            "Jueves PM": "Jueves 17:00 hs",
+            "Viernes AM": "Viernes 09:30 hs",
+            "Viernes PM": "Viernes 17:00 hs",
             "Sábado AM": "Sábado 10:00 hs",
-            "Sábado PM": "Sábado 16:00 hs"
+            "Sábado PM": "Sábado 17:00 hs"
         }
 
         # 1. Traemos TODOS los territorios ordenados por su atraso real (score)
@@ -210,11 +210,11 @@ class AgendaQuincenalService:
 
                     # Formateamos el string del horario estético usando nuestro mapeo seguro
                     nombre_bloque_original = slot["label"]
-                    horario_formateado = mapeo_horarios.get(nombre_bloque_original, f"{nombre_bloque_original} 10:00 hs")
+                    horario_formateado = mapeo_horarios.get(nombre_bloque_original, f"{nombre_bloque_original} 09:30 hs")
 
                     salidas_semana.append({
                         "fecha": fecha_exacta.strftime("%Y-%m-%d"),
-                        "horario": horario_formateado, # 📌 Ej: "Lunes 16:00 hs"
+                        "horario": horario_formateado, # 📌 Ej: "Lunes 17:00 hs"
                         "territorio_id": territorio_assigned["id"],
                         "territorio_numero": territorio_assigned["numero"],
                         "zona": territorio_assigned["zona"],
