@@ -1,0 +1,34 @@
+Con el cambio de cantidad_abarcado a mapa hay que hacer variantes en disitntos enpoints a continuacion se enumeran
+
+=================================================
+
+
+territorios
+
+http://127.0.0.1:8000/api/v1/territorios/1
+http://127.0.0.1:8000/api/v1/territorios/1/historial-posicionado
+
+=================================================
+
+asignaciones
+
+=================================================
+
+http://127.0.0.1:8000/docs#/asignaciones/crear_asignacion_api_v1_asignaciones_post (Este es clave para guardar las asignaciones)
+http://127.0.0.1:8000/docs#/asignaciones/actualizar_asignacion_api_v1_asignaciones__asignacion_id__put (Edición clave también reordenarla en base a manzanas_id)
+http://127.0.0.1:8000/docs#/asignaciones/eliminar_asignacion_api_v1_asignaciones__asignacion_id__delete (Prestar atencion a secuelas que puede dejar una hard delete en cantidad_abarcado y nuevo paradigma)
+fletar sugerencias de asignaciones
+http://127.0.0.1:8000/docs#/asignaciones/obtener_historial_api_v1_asignaciones_historial_get (Revisar cantidad_abarcado)
+
+=================================================
+
+agenda
+
+=================================================
+
+http://127.0.0.1:8000/api/v1/agenda/sugerir-combinada
+
+estos son inmutables y claros, pero pero tengo que hacer sesto clonando el de la rama actual asi puedo hacerlo con planillas
+Pero igualmente no hace falta buscar muchisimo es quizá hacer una unión que cruza entre el cantidad_abarcado que seguira estando pero relacionado a lo que esta en manzanas_id,
+si así no camibams cada cosita sino en base a una relacion entre estos tenemospor n lado estdisitca de mapa y lo otro de planilla y demas es traducción como muestra
+en app o planilla.
