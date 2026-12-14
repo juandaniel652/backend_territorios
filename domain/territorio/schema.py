@@ -144,3 +144,11 @@ class ReporteTerritorioSemanal(BaseModel):
     cantidad_abarcado: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
+    
+class ManzanaHistorialOut(BaseModel):
+    numero_territorio: int
+    territorio_id: int
+    manzana_id: int
+    letra: str
+    veces_realizada: int
+    ultima_fecha_completado: Optional[date] = None

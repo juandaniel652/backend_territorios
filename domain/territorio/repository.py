@@ -20,7 +20,7 @@ Ventaja de testing:
   sin tocar la DB real. El servicio no nota la diferencia.
 """
 from sqlalchemy import or_
-from typing import Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import datetime, timedelta, date
@@ -313,3 +313,46 @@ class TerritorioRepository:
             .all()
         )
         return [row[0] for row in result]
+    
+    def contar_veces_manzana(
+        self,
+        territorio_id: int,
+        letra: str,
+        solo_completadas: bool = False,
+    ) -> Optional[dict]:
+        filtro_completada = "AND a.fecha_completado IS NOT NULL" if solo_completadas else ""
+
+        fila = self.db.execute(
+            text(
+                f"""
+                SELECT
+                    m.id AS manzana_id,
+                    LOWER(TRIM(m.letra)) AS letra,
+                    COUNT(mc.asignacion_id) AS veces_realizada,
+                    MAX(COALESCE(mc.fecha_completado, a.fecha_completado)) AS ultima_fecha_completado
+                FROM public.manzanas m
+                LEFT JOIN public.manzanas_completadas mc
+                    ON mc.manzana_id = m.id
+                LEFT JOIN public.asignaciones a
+                    ON a.id = mc.asignacion_id
+                WHERE m.territorio_id = :territorio_id
+                  AND LOWER(TRIM(m.letra)) = :letra
+                  {filtro_completada}
+                GROUP BY m.id, m.letra
+                """
+            ),
+            {
+                "territorio_id": territorio_id,
+                "letra": letra,
+            },
+        ).fetchone()
+
+        if not fila:
+            return None
+
+        return {
+            "manzana_id": int(fila.manzana_id),
+            "letra": fila.letra,
+            "veces_realizada": int(fila.veces_realizada or 0),
+            "ultima_fecha_completado": fila.ultima_fecha_completado,
+        }
