@@ -452,7 +452,7 @@ class TerritorioService:
     def obtener_veces_manzana_realizada(
     self,
     numero_territorio: int,
-    letra: str,
+    letra: str, 
     solo_completadas: bool = False,
     ) -> ManzanaHistorialOut:
         letra_limpia = (letra or "").strip().lower()
