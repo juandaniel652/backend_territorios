@@ -30,7 +30,7 @@ from domain.territorio.repository import TerritorioRepositoryProtocol
 from domain.territorio.schema import (SemanaDisponible, ReporteTerritorioSemanal, TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, ManzanaHistorialOut)
 from core.utils import extraer_info_planilla, obtener_anio_servicio
 from domain.planilla.repository import PlanillaRepository
-
+from domain.territorio.schema import ManzanasResumenOut
 
 # ─────────────────────────────────────────────
 # Configuración de rangos válidos y cache
@@ -488,3 +488,12 @@ class TerritorioService:
             veces_realizada=datos["veces_realizada"],
             ultima_fecha_completado=datos["ultima_fecha_completado"],
         )
+        
+    def obtener_resumen_manzanas(self, numero: int) -> ManzanasResumenOut:
+        resumen = self.repo.obtener_resumen_manzanas_por_numero(numero)
+        if not resumen:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Territorio {numero} no encontrado",
+            )
+        return ManzanasResumenOut(**resumen)

@@ -65,6 +65,10 @@ class TerritorioRepositoryProtocol(Protocol):
     def obtener_zona_de_territorio(self, numero: int) -> int | None:
         """Busca el territorio por su número y devuelve el valor numérico de su zona."""
         ...
+        
+    def obtener_resumen_manzanas_por_numero(self, numero: int) -> dict | None:
+        """Devuelve zona, cantidad de manzanas y letras ordenadas para un territorio."""
+        ...
 
 # ─────────────────────────────────────────────
 # 2. Implementación SQLAlchemy
@@ -355,4 +359,35 @@ class TerritorioRepository:
             "letra": fila.letra,
             "veces_realizada": int(fila.veces_realizada or 0),
             "ultima_fecha_completado": fila.ultima_fecha_completado,
+        }
+        
+    def obtener_resumen_manzanas_por_numero(self, numero: int) -> dict | None:
+        sql = text("""
+            SELECT
+                t.numero AS numero_territorio,
+                t.zona,
+                COUNT(m.id) AS total_manzanas,
+                STRING_AGG(m.letra, ', ' ORDER BY m.letra) AS letras_raw
+            FROM territorios t
+            LEFT JOIN manzanas m
+                ON m.territorio_id = t.id
+            WHERE t.numero = :numero
+            GROUP BY t.id, t.numero, t.zona
+        """)
+
+        row = self.db.execute(sql, {"numero": numero}).mappings().first()
+        if not row:
+            return None
+
+        letras_lista = (
+            [letra.strip() for letra in row["letras_raw"].split(",") if letra.strip()]
+            if row["letras_raw"]
+            else []
+        )
+
+        return {
+            "numero_territorio": row["numero_territorio"],
+            "zona": row["zona"],
+            "total_manzanas": int(row["total_manzanas"] or 0),
+            "letras_manzanas": letras_lista,
         }

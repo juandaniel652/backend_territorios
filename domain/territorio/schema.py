@@ -152,3 +152,9 @@ class ManzanaHistorialOut(BaseModel):
     letra: str
     veces_realizada: int
     ultima_fecha_completado: Optional[date] = None
+    
+class ManzanasResumenOut(BaseModel):
+    numero_territorio: int
+    zona: int
+    total_manzanas: int
+    letras_manzanas: list[str]
