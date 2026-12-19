@@ -171,24 +171,18 @@ def obtener_semanas_con_reportes(
     trabajados en cada período, evitando múltiples llamadas desde el frontend.
     """
     return service.obtener_semanas_con_reportes()
-
-def veces_manzana_realizada(
-    numero_territorio: int,
-    letra: str,
-    solo_completadas: bool = False,
-    service: TerritorioService = Depends(get_territorio_service),
-):
-    return service.obtener_veces_manzana_realizada(
-        numero_territorio=numero_territorio,
-        letra=letra,
-        solo_completadas=solo_completadas,
-    )
-    
 @router.get(
     "/{numero}/manzanas-resumen",
     response_model=ManzanasResumenOut,
     summary="Cantidad total de manzanas y letras de un territorio",
 )
+def obtener_resumen_manzanas(
+    numero: int,
+    service: TerritorioService = Depends(get_territorio_service),
+):
+    return service.obtener_resumen_manzanas(numero)
+
+
 @router.get(
     "/{numero_territorio}/manzanas/{letra}/historial",
     response_model=ManzanaHistorialOut,
