@@ -153,3 +153,17 @@ class SemanaConReporteOut(BaseModel):
     reportes: List[ReporteTerritorioSemanal]
 
     model_config = ConfigDict(from_attributes=True)
+    
+class ManzanaHistorialOut(BaseModel):
+    numero_territorio: int
+    territorio_id: int
+    manzana_id: int
+    letra: str
+    veces_realizada: int
+    ultima_fecha_completado: Optional[date] = None
+    
+class ManzanasResumenOut(BaseModel):
+    numero_territorio: int
+    zona: int
+    total_manzanas: int
+    letras_manzanas: list[str]
