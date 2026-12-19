@@ -13,7 +13,7 @@ Esto reemplaza el dict crudo que se armaba directamente en app.py y querys_terri
 
 from pydantic import BaseModel, ConfigDict
 from datetime import date
-from typing import Optional
+from typing import Optional, List
 
 
 class TerritorioOut(BaseModel):

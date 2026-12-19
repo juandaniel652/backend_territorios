@@ -58,7 +58,7 @@ def get_territorio_service(db: Session = Depends(get_db)) -> TerritorioService:
 )
 def obtener_sugerencias(
     rango: str = Query(..., description="Rango de territorios: '1-20', '21-40' o '41-60'"),
-    limit: int = Query(default=10, ge=1, le=60),
+    limit: int = Query(default=12, ge=1, le=20),
     service: TerritorioService = Depends(get_territorio_service),
 ):
     return service.obtener_sugerencias(rango=rango, limit=limit)
@@ -74,32 +74,32 @@ def obtener_historial(
 ):
     return service.obtener_historial(numero)
 
-@router.post("/confirmar-agenda", summary="Guarda la propuesta aceptada en la DB")
-def confirmar_agenda(
-    data: AgendaConfirmar,
-    service: AsignacionService = Depends(get_asignacion_service)
-):
-    """
-    Toma la lista de territorios, conductores y turnos 
-    y los persiste en las tablas 'asignaciones' y 'salidas'.
-    """
-    return service.confirmar_agenda_masiva(data)
-
-@router.get(
-    "/propuesta-agenda",
-    response_model=List[PropuestaDiaOut],  # <--- Usamos el nuevo esquema
-    summary="Genera una propuesta basada en el día (Sábado vs Semana)",
-)
-def obtener_propuesta_agenda(
-    fecha: date = Query(..., description="Fecha para la que se planea la salida"),
-    service: TerritorioService = Depends(get_territorio_service),
-):
-    """
-    Lógica de negocio aplicada:
-    - Si es Sábado: Filtra Zona 3 y Zona 2 crítica.
-    - Si es otro día: Filtra el resto.
-    """
-    return service.generar_propuesta_dia(fecha)
+#@router.post("/confirmar-agenda", summary="Guarda la propuesta aceptada en la DB")
+#def confirmar_agenda(
+#    data: AgendaConfirmar,
+#    service: AsignacionService = Depends(get_asignacion_service)
+#):
+#    """
+#    Toma la lista de territorios, conductores y turnos 
+#    y los persiste en las tablas 'asignaciones' y 'salidas'.
+#    """
+#    return service.confirmar_agenda_masiva(data)
+#
+#@router.get(
+#    "/propuesta-agenda",
+#    response_model=List[PropuestaDiaOut],  # <--- Usamos el nuevo esquema
+#    summary="Genera una propuesta basada en el día (Sábado vs Semana)",
+#)
+#def obtener_propuesta_agenda(
+#    fecha: date = Query(..., description="Fecha para la que se planea la salida"),
+#    service: TerritorioService = Depends(get_territorio_service),
+#):
+#    """
+#    Lógica de negocio aplicada:
+#    - Si es Sábado: Filtra Zona 3 y Zona 2 crítica.
+#    - Si es otro día: Filtra el resto.
+#    """
+#    return service.generar_propuesta_dia(fecha)
 
 @router.get("/{numero}/planilla-status", response_model=TerritorioPlanillaInfo)
 def get_territorio_planilla_status(
@@ -141,7 +141,7 @@ def obtener_semanas_con_actividad(
 
 
 @router.get(
-    "/reportes/semanal",
+    "/reportes/semanal_manual",
     response_model=List[ReporteTerritorioSemanal],
     summary="Reporte detallado de territorios completados en una semana",
 )
