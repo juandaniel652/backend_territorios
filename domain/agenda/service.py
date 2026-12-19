@@ -324,7 +324,7 @@ class AgendaQuincenalService:
                     score_final = 999 if territorio_assigned["ultima_fecha"] == date(1970, 1, 1) else dias_atraso
 
                     nombre_bloque_original = slot["label"]
-                    horario_formateado = mapeo_horarios.get(nombre_bloque_original, f"{nombre_bloque_original} 10:00 hs")
+                    horario_formateado = mapeo_horarios.get(nombre_bloque_original, f"{nombre_bloque_original} 09:30 hs")
 
                     # 🌟 FILTRADO Y CÁLCULO ESTRATÉGICO DE CONDUCTORES APTOS
                     offset_dia = slot["offset"]  # 0 a 6
