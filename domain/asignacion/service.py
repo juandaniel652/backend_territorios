@@ -46,17 +46,11 @@ class AsignacionService:
         self.salida_repo = salida_repo
         self.planilla_service = planilla_service
 
-    def _resolver_o_crear_planilla(self, zona: int, ciclo: int) -> tuple[int, str]:
-        """
-        Obtiene la planilla consultando por el código entero dinámico.
-        Soporta ciclos de 1 o más dígitos (ej: Zona 1, Ciclo 2 -> 12 | Zona 1, Ciclo 10 -> 110).
-        Devuelve (id_db, spreadsheet_id).
-        """
-        codigo_calculado = int(f"{zona}{ciclo}")
-
-        planilla = (
+    def _resolver_o_crear_planilla(self, zona: str, ciclo: int, fecha_ref: date) -> tuple[int, str]:
+        """Obtiene el ID y nombre exacto de la planilla desde la DB según zona y ciclo."""
+        planilla_existente = (
             self.db.query(NombrePlanilla)
-            .filter(NombrePlanilla.codigo == codigo_calculado)
+            .filter(NombrePlanilla.zona == zona, NombrePlanilla.ciclo == ciclo)
             .first()
         )
 
@@ -278,7 +272,7 @@ class AsignacionService:
             "letras": seleccion["letras"],
             "sheets_payload": sheets_payload,
         }
-        
+
     def resolver_agenda(self, items):
         creables = []
         rechazadas = []
@@ -334,7 +328,7 @@ class AsignacionService:
                 fila_calculada = 1
                 zona_territorio = territorio.zona
 
-            planilla_id, spreadsheet_id = self._resolver_o_crear_planilla(
+            planilla_id, nombre_planilla = self._resolver_o_crear_planilla(
                 zona=zona_territorio,
                 ciclo=ciclo_calculado,
                 fecha_ref=item.fecha_asignado,
@@ -385,13 +379,9 @@ class AsignacionService:
                 )
 
             nuevo_conductor_id = None
-            conductor_nombre = None
             if data.conductor is not None:
                 conductor, _ = self.conductor_repo.obtener_o_crear(data.conductor)
                 nuevo_conductor_id = conductor.id
-                conductor_nombre = conductor.nombre_completo
-            else:
-                conductor_nombre = asignacion.conductor.nombre_completo if asignacion.conductor else "Sin Asignar"
 
             seleccion = None
             cantidad_abarcado_final = None
@@ -437,29 +427,6 @@ class AsignacionService:
                 self._verificar_y_crear_proxima_planilla(updated_asignacion.territorio_id)
             else:
                 self.db.commit()
-
-            # Preparamos el payload de Google Sheets asegurando la planilla mediante código
-            territorio = self.territorio_repo.obtener_por_id(updated_asignacion.territorio_id)
-            spreadsheet_id = updated_asignacion.planilla.spreadsheet_id if updated_asignacion.planilla else None
-
-            # Si por alguna razón no tuviera spreadsheet_id, usamos el buscador/autocreador por código dinámico
-            if not spreadsheet_id and updated_asignacion.planilla_ciclo and territorio:
-                if self.planilla_service:
-                    spreadsheet_id = self.planilla_service.asegurar_planilla_dinamica(self.db, territorio.zona, updated_asignacion.planilla_ciclo)
-
-            sheets_payload = {}
-            if territorio:
-                sheets_payload = {
-                    "numero_territorio": territorio.numero,
-                    "conductor": conductor_nombre,
-                    "fecha_asignado": updated_asignacion.fecha_asignado,
-                    "fecha_completado": updated_asignacion.fecha_completado,
-                    "cantidad_abarcado": updated_asignacion.cantidad_abarcado,
-                    "fila": updated_asignacion.fila,
-                    "zona": territorio.zona,
-                    "spreadsheet_id": spreadsheet_id,
-                    "planilla_ciclo": updated_asignacion.planilla_ciclo
-                }
 
         except HTTPException:
             self.db.rollback()
