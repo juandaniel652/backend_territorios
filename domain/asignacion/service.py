@@ -53,8 +53,8 @@ class AsignacionService:
         Devuelve (id_db, spreadsheet_id).
         """
         codigo_calculado = int(f"{zona}{ciclo}")
-
-        planilla = (
+        fecha_ref = None
+        planilla_existente = (
             self.db.query(NombrePlanilla)
             .filter(NombrePlanilla.codigo == codigo_calculado)
             .first()
