@@ -20,11 +20,10 @@ from sqlalchemy.orm import Session
 from domain.territorio.model import Territorio
 from domain.asignacion.model import Asignacion
 from domain.conductor.model import Conductor
-from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, AgendaItemIn, PropuestaDiaOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, SemanaDisponible, ReporteTerritorioSemanal
+from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, AgendaItemIn, PropuestaDiaOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, SemanaDisponible, ReporteTerritorioSemanal, ManzanaHistorialOut, ManzanasResumenOut
 from core.database import get_db
 from domain.territorio.repository import TerritorioRepository
 from domain.territorio.service import TerritorioService
-
 from datetime import date
 from typing import List
 
@@ -156,3 +155,30 @@ def obtener_reporte_semanal(
     indicando el conductor, la zona y la cantidad abarcada.
     """
     return service.obtener_reporte_semanal(fecha_inicio, fecha_fin)
+
+@router.get(
+    "/{numero_territorio}/manzanas/{letra}/veces-realizada",
+    response_model=ManzanaHistorialOut,
+)
+def veces_manzana_realizada(
+    numero_territorio: int,
+    letra: str,
+    solo_completadas: bool = False,
+    service: TerritorioService = Depends(get_territorio_service),
+):
+    return service.obtener_veces_manzana_realizada(
+        numero_territorio=numero_territorio,
+        letra=letra,
+        solo_completadas=solo_completadas,
+    )
+    
+@router.get(
+    "/{numero}/manzanas-resumen",
+    response_model=ManzanasResumenOut,
+    summary="Cantidad total de manzanas y letras de un territorio",
+)
+def obtener_resumen_manzanas(
+    numero: int,
+    service: TerritorioService = Depends(get_territorio_service),
+):
+    return service.obtener_resumen_manzanas(numero)
