@@ -13,7 +13,7 @@ Esto reemplaza el dict crudo que se armaba directamente en app.py y querys_terri
 
 from pydantic import BaseModel, ConfigDict
 from datetime import date
-from typing import Optional
+from typing import Optional, List
 
 
 class TerritorioOut(BaseModel):
@@ -144,3 +144,17 @@ class ReporteTerritorioSemanal(BaseModel):
     cantidad_abarcado: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
+    
+class ManzanaHistorialOut(BaseModel):
+    numero_territorio: int
+    territorio_id: int
+    manzana_id: int
+    letra: str
+    veces_realizada: int
+    ultima_fecha_completado: Optional[date] = None
+    
+class ManzanasResumenOut(BaseModel):
+    numero_territorio: int
+    zona: int
+    total_manzanas: int
+    letras_manzanas: list[str]
