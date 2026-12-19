@@ -1,5 +1,5 @@
 from datetime import date
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class CasaSenaladaBase(BaseModel):
@@ -11,9 +11,29 @@ class CasaSenaladaBase(BaseModel):
     estado: bool = True
 
 
-class CasaSenaladaCreate(CasaSenaladaBase):
-    pass
+class CasaSenaladaCreate(BaseModel):
+    manzana_id: int | None = Field(default=None, gt=0)
+    numero_territorio: int | None = Field(default=None, gt=0)
+    manzana_letra: str | None = Field(default=None, min_length=1, max_length=10)
 
+    direccion: str = Field(..., min_length=1)
+    fecha: date
+    comentarios: str | None = None
+    enlace: str | None = None
+    estado: bool = True
+
+    @model_validator(mode="after")
+    def validar_manzana_o_ubicacion(self):
+        tiene_id = self.manzana_id is not None
+        tiene_ubicacion = (
+            self.numero_territorio is not None
+            and bool(self.manzana_letra and self.manzana_letra.strip())
+        )
+        if not tiene_id and not tiene_ubicacion:
+            raise ValueError(
+                "Debe enviarse manzana_id o bien numero_territorio y manzana_letra."
+            )
+        return self
 
 class CasaSenaladaUpdate(BaseModel):
     manzana_id: int | None = Field(default=None, gt=0)

@@ -28,13 +28,34 @@ class CasasSenaladasService:
         return CasaSenaladaOut(**row)
 
     def crear(self, payload: CasaSenaladaCreate) -> CasaSenaladaOut:
-        if not self.repo.manzana_existe(payload.manzana_id):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="La manzana_id no existe",
+        manzana_id = payload.manzana_id
+
+        if manzana_id is not None:
+            if not self.repo.manzana_existe(manzana_id):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="La manzana_id no existe",
+                )
+        else:
+            letra = (payload.manzana_letra or "").strip().upper()
+            manzana_id = self.repo.resolver_manzana_id_por_territorio_y_letra(
+                numero_territorio=payload.numero_territorio,
+                letra=letra,
             )
-        data = payload.model_dump()
-        data["direccion"] = data["direccion"].strip()
+            if manzana_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"No existe la manzana '{letra}' para el territorio {payload.numero_territorio}",
+                )
+
+        data = {
+            "manzana_id": manzana_id,
+            "direccion": payload.direccion.strip(),
+            "comentarios": payload.comentarios,
+            "fecha": payload.fecha,
+            "enlace": payload.enlace,
+            "estado": payload.estado,
+        }
         row = self.repo.crear(data)
         return CasaSenaladaOut(**row)
 

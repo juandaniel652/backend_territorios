@@ -92,3 +92,17 @@ class CasasSenaladasRepository:
         """)
         res = self.db.execute(q, {"zona": zona, "solo_activas": solo_activas})
         return [dict(r) for r in res.mappings().all()]
+    
+    def resolver_manzana_id_por_territorio_y_letra(
+        self, numero_territorio: int, letra: str
+    ) -> int | None:
+        q = text("""
+            SELECT m.id
+            FROM public.manzanas m
+            INNER JOIN public.territorios t ON t.id = m.territorio_id
+            WHERE t.numero = :numero
+              AND UPPER(TRIM(m.letra)) = UPPER(TRIM(:letra))
+            LIMIT 1
+        """)
+        row = self.db.execute(q, {"numero": numero_territorio, "letra": letra}).first()
+        return int(row[0]) if row else None
