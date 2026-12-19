@@ -1,0 +1,15 @@
+La creación de las planillas en google sheets son dadas por el id de la misma planilla, se encuentra de la siguiente manera:
+
+1. Se crea la planilla
+2. Se ingresa a la misma
+3. Se copia después de /d/ y antes de /edit en el URL de la misma
+4. Se guarda como parametro de la db (junto a nombre, anio, codigo, etc)
+5. Dicho esto queda para su uso identificado por id
+
+--------------------------------
+
+Como manejar creación de planillas en google sheets:
+
+1. Obtengo el id de la carpeta de google driver a partir del enlace luego de folder/ 
+2. Lo copio y lo uso para automatizar la entrada a ese directorio especifico
+3. 
