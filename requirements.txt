@@ -11,3 +11,4 @@ passlib[argon2]
 python-multipart
 gspread
 psycopg
+sqlalchemy[asyncio]
