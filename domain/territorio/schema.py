@@ -144,12 +144,17 @@ class ReporteTerritorioSemanal(BaseModel):
     cantidad_abarcado: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
-
-class SemanaConReporteOut(BaseModel):
-    """Estructura consolidada: Semana con su lista de reportes anidados."""
-    label: str
-    fecha_inicio: date
-    fecha_fin: date
-    reportes: List[ReporteTerritorioSemanal]
-
-    model_config = ConfigDict(from_attributes=True)
+    
+class ManzanaHistorialOut(BaseModel):
+    numero_territorio: int
+    territorio_id: int
+    manzana_id: int
+    letra: str
+    veces_realizada: int
+    ultima_fecha_completado: Optional[date] = None
+    
+class ManzanasResumenOut(BaseModel):
+    numero_territorio: int
+    zona: int
+    total_manzanas: int
+    letras_manzanas: list[str]

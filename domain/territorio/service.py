@@ -23,16 +23,14 @@ Reemplaza:
 from datetime import date, timedelta
 
 from time import time
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from typing import List
 
 from domain.territorio.repository import TerritorioRepositoryProtocol
-from domain.territorio.schema import (TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, SemanaConReporteOut)
-
-
+from domain.territorio.schema import (SemanaDisponible, ReporteTerritorioSemanal, TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, ManzanaHistorialOut)
 from core.utils import extraer_info_planilla, obtener_anio_servicio
 from domain.planilla.repository import PlanillaRepository
-from domain.territorio.schema import SemanaDisponible, ReporteTerritorioSemanal
+from domain.territorio.schema import ManzanasResumenOut
 
 # ─────────────────────────────────────────────
 # Configuración de rangos válidos y cache
@@ -450,26 +448,52 @@ class TerritorioService:
         datos = self.repo.obtener_reporte_por_rango(fecha_inicio, fecha_fin)
         return [ReporteTerritorioSemanal(**item) for item in datos]
     
-    def obtener_semanas_con_reportes(self) -> List[SemanaConReporteOut]:
-        """
-        Retorna todas las semanas disponibles con su respectivo listado
-        de reportes de territorios ya anidados para el frontend.
-        """
-        semanas = self.obtener_semanas_disponibles()
-        resultado = []
-
-        for semana in semanas:
-            reportes_semana = self.obtener_reporte_semanal(
-                fecha_inicio=semana.fecha_inicio,
-                fecha_fin=semana.fecha_fin
+    
+    def obtener_veces_manzana_realizada(
+    self,
+    numero_territorio: int,
+    letra: str, 
+    solo_completadas: bool = False,
+    ) -> ManzanaHistorialOut:
+        letra_limpia = (letra or "").strip().lower()
+        if not letra_limpia:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Debes indicar una letra de manzana válida.",
             )
-            resultado.append(
-                SemanaConReporteOut(
-                    label=semana.label,
-                    fecha_inicio=semana.fecha_inicio,
-                    fecha_fin=semana.fecha_fin,
-                    reportes=reportes_semana
-                )
+    
+        territorio = self.repo.obtener_por_numero(numero_territorio)
+        if not territorio:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"El territorio número {numero_territorio} no existe.",
             )
-
-        return resultado
+    
+        datos = self.repo.contar_veces_manzana(
+            territorio_id=territorio.id,
+            letra=letra_limpia,
+            solo_completadas=solo_completadas,
+        )
+        if not datos:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"La manzana '{letra_limpia}' no pertenece al territorio {numero_territorio}.",
+            )
+    
+        return ManzanaHistorialOut(
+            numero_territorio=territorio.numero,
+            territorio_id=territorio.id,
+            manzana_id=datos["manzana_id"],
+            letra=datos["letra"],
+            veces_realizada=datos["veces_realizada"],
+            ultima_fecha_completado=datos["ultima_fecha_completado"],
+        )
+        
+    def obtener_resumen_manzanas(self, numero: int) -> ManzanasResumenOut:
+        resumen = self.repo.obtener_resumen_manzanas_por_numero(numero)
+        if not resumen:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Territorio {numero} no encontrado",
+            )
+        return ManzanasResumenOut(**resumen)
