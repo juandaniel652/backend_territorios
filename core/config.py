@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = Field(default="development")  # development | production
     ALLOWED_ORIGINS: list[str] = Field(
         default=[
+            "https://juandaniel652.github.io",
             "http://127.0.0.1:5501/casas_senaladas/index.html",
             "https://juandaniel652.github.io/casas_senaladas/index.html",
             "http://127.0.0.1:5500",
