@@ -27,7 +27,19 @@ from fastapi import HTTPException, status
 from typing import List
 
 from domain.territorio.repository import TerritorioRepositoryProtocol
-from domain.territorio.schema import (SemanaDisponible, ReporteTerritorioSemanal, TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, ManzanaHistorialOut)
+from domain.territorio.schema import (
+    SemanaDisponible,
+    ReporteTerritorioSemanal,
+    SemanaConReporteOut,
+    TerritorioConAsignacionesOut,
+    SugerenciaTerritorio,
+    SugerenciasOut,
+    TerritorioPlanillaInfo,
+    HistorialPosicionadoOut,
+    AsignacionPosicionada,
+    ManzanaHistorialOut,
+    ManzanasResumenOut,
+)
 from core.utils import extraer_info_planilla, obtener_anio_servicio
 from domain.planilla.repository import PlanillaRepository
 from domain.territorio.schema import ManzanasResumenOut
@@ -579,4 +591,23 @@ class TerritorioService:
 
         return {"territorios": territorios}
     
-    
+    def obtener_semanas_con_reportes(self) -> List[SemanaConReporteOut]:
+        """
+        Consolida las semanas disponibles con los reportes semanales de cada rango.
+        """
+        semanas = self.obtener_semanas_disponibles()
+        if not semanas:
+            return []
+
+        resultado: List[SemanaConReporteOut] = []
+        for sem in semanas:
+            reportes = self.obtener_reporte_semanal(sem.fecha_inicio, sem.fecha_fin)
+            resultado.append(
+                SemanaConReporteOut(
+                    label=sem.label,
+                    fecha_inicio=sem.fecha_inicio,
+                    fecha_fin=sem.fecha_fin,
+                    reportes=reportes,
+                )
+            )
+        return resultado
