@@ -20,6 +20,7 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from core.config import settings
 
+CASAS_TOKEN_EXPIRE_MINUTES = 60 * 12  # 12 horas, ajustable
 
 # --- Contexto de hashing ---
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
@@ -87,3 +88,25 @@ def decode_access_token(token: str) -> TokenData:
         raise JWTError("Payload incompleto")
 
     return TokenData(user_id=user_id, rol=rol)
+
+def create_casas_access_token(expires_delta: timedelta | None = None) -> str:
+    to_encode = {
+        "sub": "casas_senaladas",
+        "scope": "casas_senaladas",
+    }
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=CASAS_TOKEN_EXPIRE_MINUTES)
+    )
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def decode_casas_access_token(token: str) -> dict:
+    payload = jwt.decode(
+        token,
+        settings.SECRET_KEY,
+        algorithms=[settings.ALGORITHM],
+    )
+    if payload.get("scope") != "casas_senaladas":
+        raise JWTError("Scope inválido para casas señaladas")
+    return payload

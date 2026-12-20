@@ -7,7 +7,11 @@ from domain.casas_senaladas.schema import (
     CasasPorZonaOut,
     ManzanaConCasasOut,
     TerritorioConCasasOut,
+    ClaveAccesoCasasIn, 
+    TokenCasasOut
 )
+from core.security import create_casas_access_token, verify_password
+
 
 
 class CasasSenaladasService:
@@ -137,3 +141,13 @@ class CasasSenaladasService:
             total_casas=total_casas,
             territorios=territorios_out,
         )
+        
+    def autenticar_acceso(self, payload: ClaveAccesoCasasIn) -> TokenCasasOut:
+        registro = self.repo.obtener_clave_acceso_activa()
+        if not registro or not verify_password(payload.clave, registro["clave_hash"]):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Clave incorrecta",
+            )
+        token = create_casas_access_token()
+        return TokenCasasOut(access_token=token, token_type="bearer")

@@ -15,9 +15,11 @@ from domain.salida.repository import SalidaRepository
 
 from domain.planilla.repository import PlanillaRepository # Nuevo import
 from domain.territorio.service import TerritorioService
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from core.security import decode_casas_access_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
-
+casas_bearer_scheme = HTTPBearer(auto_error=False)
 CurrentUser = dict
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -70,3 +70,11 @@ class CasasPorZonaOut(BaseModel):
     total_manzanas: int
     total_casas: int
     territorios: list[TerritorioConCasasOut]
+    
+class ClaveAccesoCasasIn(BaseModel):
+    clave: str = Field(..., min_length=1, max_length=255)
+
+
+class TokenCasasOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"

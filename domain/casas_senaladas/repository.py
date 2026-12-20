@@ -106,3 +106,14 @@ class CasasSenaladasRepository:
         """)
         row = self.db.execute(q, {"numero": numero_territorio, "letra": letra}).first()
         return int(row[0]) if row else None
+    
+    def obtener_clave_acceso_activa(self) -> dict | None:
+        q = text("""
+            SELECT id, clave_hash, activa
+            FROM public.acceso_casas_senaladas
+            WHERE activa IS TRUE
+            ORDER BY id DESC
+            LIMIT 1
+        """)
+        row = self.db.execute(q).mappings().first()
+        return dict(row) if row else None
