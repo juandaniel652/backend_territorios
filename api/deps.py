@@ -4,7 +4,7 @@ from jose import JWTError
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from core.security import decode_access_token
+from core.security import decode_access_token, decode_casas_access_token
 
 # --- NUEVOS IMPORTS PARA EL SERVICE FACTORY ---
 from domain.asignacion.service import AsignacionService
@@ -16,7 +16,7 @@ from domain.salida.repository import SalidaRepository
 from domain.planilla.repository import PlanillaRepository # Nuevo import
 from domain.territorio.service import TerritorioService
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from core.security import decode_casas_access_token
+
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 casas_bearer_scheme = HTTPBearer(auto_error=False)
@@ -98,11 +98,25 @@ def require_acceso_casas_senaladas(
             detail="Se requiere clave o token de acceso para casas señaladas",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    token = credentials.credentials
+
+    # 1. Intentar como token específico de casas señaladas
     try:
-        return decode_casas_access_token(credentials.credentials)
+        return decode_casas_access_token(token)
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado para casas señaladas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        pass
+
+    # 2. Si no, permitir si es un usuario admin autenticado
+    try:
+        user_data = decode_access_token(token)
+        if user_data.rol == "admin":
+            return {"sub": f"admin:{user_data.user_id}", "scope": "admin"}
+    except JWTError:
+        pass
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token inválido o sin permisos para casas señaladas",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
