@@ -4,23 +4,23 @@ api/v1/asignaciones.py
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-
-from core.database import get_db
-from api.deps import require_admin, CurrentUser
-from domain.asignacion.repository import AsignacionRepository
-from domain.asignacion.service import AsignacionService
 from domain.asignacion.schema import (
+    ManzanaToggleIn,
+    ManzanaToggleOut,
     AsignacionCreate,
     AsignacionUpdate,
     AsignacionCreatedOut,
     AsignacionUpdatedOut,
     AsignacionDeletedOut,
+    AgendaConfirmar,
 )
+from core.database import get_db
+from api.deps import require_admin, CurrentUser
+from domain.asignacion.repository import AsignacionRepository
+from domain.asignacion.service import AsignacionService
 from domain.conductor.repository import ConductorRepository
 from domain.territorio.repository import TerritorioRepository
-from domain.asignacion.schema import AgendaConfirmar
 from domain.salida.repository import SalidaRepository
-from domain.asignacion.schema import AgendaConfirmar
 from domain.territorio.service import TerritorioService
 from domain.planilla.repository import PlanillaRepository
 
@@ -163,3 +163,25 @@ def obtener_historial(
     # Asegurate de que el service tenga un método para listar asignaciones
     # Si no lo tiene, podés usar directamente el repo aquí para probar
     return service.asignacion_repo.get_recientes(limit=limit)
+
+@router.patch(
+    "/{asignacion_id}/manzanas/{letra}",
+    response_model=ManzanaToggleOut,
+    summary="Marcar o desmarcar una manzana en una asignación y sincronizar planilla",
+)
+def toggle_manzana_asignacion(
+    asignacion_id: int,
+    letra: str,
+    data: ManzanaToggleIn,
+    background_tasks: BackgroundTasks,
+    service: AsignacionService = Depends(get_asignacion_service),
+    _: CurrentUser = Depends(require_admin),
+):
+    res = service.toggle_manzana_asignacion(asignacion_id, letra, data.completada)
+    if res.get("sheets_payload") and res["sheets_payload"].get("spreadsheet_id"):
+        planilla_service = PlanillaService()
+        background_tasks.add_task(
+            planilla_service.sincronizar_registro_bisturi,
+            res["sheets_payload"],
+        )
+    return res

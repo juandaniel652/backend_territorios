@@ -387,3 +387,46 @@ class TerritorioRepository:
             "total_manzanas": int(row["total_manzanas"] or 0),
             "letras_manzanas": letras_lista,
         }
+    
+    def obtener_estado_mapa(self, zona: int | None = None) -> list[dict]:
+        filtro_zona = "WHERE t.zona = :zona" if zona is not None else ""
+        sql = text(f"""
+            SELECT
+                t.id AS territorio_id,
+                t.numero,
+                t.zona,
+                a.id AS asignacion_id,
+                c.nombre_completo AS conductor,
+                a.fecha_asignado,
+                a.fecha_completado,
+                a.cantidad_abarcado,
+                m.id AS manzana_id,
+                LOWER(TRIM(m.letra)) AS letra,
+                m.veces_hecha,
+                m.ultima_vez_hecha,
+                COALESCE(am.completada, false) AS completada,
+                (
+                    SELECT COUNT(*)::int
+                    FROM public.casas_senaladas cs
+                    WHERE cs.manzana_id = m.id AND cs.estado = true
+                ) AS casas_senaladas
+            FROM public.territorios t
+            LEFT JOIN LATERAL (
+                SELECT a2.*
+                FROM public.asignaciones a2
+                WHERE a2.territorio_id = t.id
+                ORDER BY
+                    (a2.fecha_completado IS NULL) DESC,
+                    a2.fecha_asignado DESC NULLS LAST,
+                    a2.id DESC
+                LIMIT 1
+            ) a ON true
+            LEFT JOIN public.conductores c ON c.id = a.conductor_id
+            LEFT JOIN public.manzanas m ON m.territorio_id = t.id
+            LEFT JOIN public.asignacion_manzanas am
+                ON am.asignacion_id = a.id AND am.manzana_id = m.id
+            {filtro_zona}
+            ORDER BY t.numero ASC, LOWER(TRIM(m.letra)) ASC
+        """)
+        params = {"zona": zona} if zona is not None else {}
+        return [dict(r) for r in self.db.execute(sql, params).mappings().all()]

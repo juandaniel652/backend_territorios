@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from domain.territorio.model import Territorio
 from domain.asignacion.model import Asignacion
 from domain.conductor.model import Conductor
-from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut,  SemanaDisponible, ReporteTerritorioSemanal, SemanaConReporteOut,ManzanaHistorialOut, ManzanasResumenOut
+from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut,  SemanaDisponible, ReporteTerritorioSemanal, SemanaConReporteOut,ManzanaHistorialOut, ManzanasResumenOut, MapaEstadoOut
 
 from core.database import get_db
 from domain.territorio.repository import TerritorioRepository
@@ -64,6 +64,18 @@ def obtener_sugerencias(
     service: TerritorioService = Depends(get_territorio_service),
 ):
     return service.obtener_sugerencias(rango=rango, limit=limit)
+
+@router.get(
+    "/mapa",
+    response_model=MapaEstadoOut,
+    summary="Estado consolidado de todos los territorios y manzanas para el mapa",
+)
+def obtener_estado_mapa(
+    zona: int | None = Query(default=None),
+    dias_completado: int = Query(default=30, ge=0, le=365),
+    service: TerritorioService = Depends(get_territorio_service),
+):
+    return service.obtener_estado_mapa(zona=zona, dias_completado=dias_completado)
 
 @router.get(
     "/{numero}",

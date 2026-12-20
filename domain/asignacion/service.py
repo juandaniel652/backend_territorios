@@ -490,3 +490,162 @@ class AsignacionService:
             nombre_planilla=nuevo_nombre,
             anio=obtener_anio_servicio()
         )
+        
+    @staticmethod
+    def _formatear_rango_manzanas(completadas: list[str], total_letras: list[str]) -> str:
+        if total_letras and len(completadas) == len(total_letras):
+            return "Completo"
+        if not completadas:
+            return ""
+        letras = sorted(set(l.lower() for l in completadas))
+        rangos = []
+        ini = prev = letras[0]
+        for curr in letras[1:]:
+            if ord(curr) == ord(prev) + 1:
+                prev = curr
+            else:
+                rangos.append(ini if ini == prev else f"{ini}-{prev}")
+                ini = prev = curr
+        rangos.append(ini if ini == prev else f"{ini}-{prev}")
+        return ", ".join(rangos)
+
+    def toggle_manzana_asignacion(self, asignacion_id: int, letra: str, completada: bool) -> dict:
+        from sqlalchemy import text
+
+        letra_clean = (letra or "").strip().lower()
+        asignacion = self.asignacion_repo.obtener_por_id(asignacion_id)
+        if not asignacion:
+            raise HTTPException(status_code=404, detail=f"Asignación {asignacion_id} no encontrada")
+
+        territorio = self.territorio_repo.obtener_por_id(asignacion.territorio_id)
+        if not territorio:
+            raise HTTPException(status_code=404, detail="Territorio no encontrado")
+
+        try:
+            # 1. Buscar la manzana por territorio + letra
+            manzana = self.db.execute(
+                text("""
+                    SELECT id, LOWER(TRIM(letra)) AS letra
+                    FROM public.manzanas
+                    WHERE territorio_id = :tid AND LOWER(TRIM(letra)) = :letra
+                    LIMIT 1
+                """),
+                {"tid": territorio.id, "letra": letra_clean},
+            ).mappings().first()
+
+            if not manzana:
+                raise HTTPException(status_code=404, detail=f"Manzana '{letra_clean}' no encontrada")
+
+            manzana_id = manzana["id"]
+
+            # 2. Upsert en asignacion_manzanas
+            self.db.execute(
+                text("""
+                    INSERT INTO public.asignacion_manzanas (asignacion_id, manzana_id, completada, fecha_completado)
+                    VALUES (:aid, :mid, :comp, CASE WHEN :comp THEN CURRENT_DATE ELSE NULL END)
+                    ON CONFLICT (asignacion_id, manzana_id)
+                    DO UPDATE SET
+                        completada = EXCLUDED.completada,
+                        fecha_completado = EXCLUDED.fecha_completado
+                """),
+                {"aid": asignacion_id, "mid": manzana_id, "comp": completada},
+            )
+
+            # 3. Sincronizar manzanas_completadas evitando duplicar veces_hecha si tildan y destildan
+            existe_hist = self.db.execute(
+                text("""
+                    SELECT id FROM public.manzanas_completadas
+                    WHERE asignacion_id = :aid AND manzana_id = :mid
+                    LIMIT 1
+                """),
+                {"aid": asignacion_id, "mid": manzana_id},
+            ).first()
+
+            if completada and not existe_hist:
+                self.db.execute(
+                    text("""
+                        INSERT INTO public.manzanas_completadas (manzana_id, asignacion_id, fecha_completado)
+                        VALUES (:mid, :aid, CURRENT_DATE)
+                    """),
+                    {"mid": manzana_id, "aid": asignacion_id},
+                )
+                self.db.execute(
+                    text("""
+                        UPDATE public.manzanas
+                        SET veces_hecha = veces_hecha + 1, ultima_vez_hecha = CURRENT_DATE
+                        WHERE id = :mid
+                    """),
+                    {"mid": manzana_id},
+                )
+            elif not completada and existe_hist:
+                self.db.execute(
+                    text("""
+                        DELETE FROM public.manzanas_completadas
+                        WHERE asignacion_id = :aid AND manzana_id = :mid
+                    """),
+                    {"aid": asignacion_id, "mid": manzana_id},
+                )
+                self.db.execute(
+                    text("""
+                        UPDATE public.manzanas
+                        SET veces_hecha = GREATEST(veces_hecha - 1, 0)
+                        WHERE id = :mid
+                    """),
+                    {"mid": manzana_id},
+                )
+
+            # 4. Recalcular cantidad_abarcado y fecha_completado
+            estado_manzanas = self.db.execute(
+                text("""
+                    SELECT LOWER(TRIM(m.letra)) AS letra, COALESCE(am.completada, false) AS completada
+                    FROM public.manzanas m
+                    LEFT JOIN public.asignacion_manzanas am
+                        ON am.manzana_id = m.id AND am.asignacion_id = :aid
+                    WHERE m.territorio_id = :tid
+                    ORDER BY LOWER(TRIM(m.letra))
+                """),
+                {"aid": asignacion_id, "tid": territorio.id},
+            ).mappings().all()
+
+            todas_letras = [r["letra"] for r in estado_manzanas]
+            hechas = [r["letra"] for r in estado_manzanas if r["completada"]]
+
+            asignacion.cantidad_abarcado = self._formatear_rango_manzanas(hechas, todas_letras)
+            if todas_letras and len(hechas) == len(todas_letras):
+                asignacion.fecha_completado = asignacion.fecha_completado or date.today()
+            else:
+                asignacion.fecha_completado = None
+
+            self.db.commit()
+
+            conductor_nombre = (
+                asignacion.conductor.nombre_completo if asignacion.conductor else "Sin Asignar"
+            )
+            spreadsheet_id = asignacion.planilla.spreadsheet_id if asignacion.planilla else None
+
+            return {
+                "message": "Manzana actualizada",
+                "asignacion_id": asignacion_id,
+                "manzana_id": manzana_id,
+                "letra": letra_clean,
+                "completada": completada,
+                "cantidad_abarcado": asignacion.cantidad_abarcado,
+                "fecha_completado": asignacion.fecha_completado,
+                "sheets_payload": {
+                    "numero_territorio": territorio.numero,
+                    "conductor": conductor_nombre,
+                    "fecha_asignado": asignacion.fecha_asignado,
+                    "fecha_completado": asignacion.fecha_completado,
+                    "cantidad_abarcado": asignacion.cantidad_abarcado,
+                    "fila": asignacion.fila,
+                    "zona": territorio.zona,
+                    "spreadsheet_id": spreadsheet_id,
+                    "planilla_ciclo": asignacion.planilla_ciclo,
+                },
+            }
+        except HTTPException:
+            self.db.rollback()
+            raise
+        except Exception as e:
+            self.db.rollback()
+            raise HTTPException(status_code=500, detail=f"Error actualizando manzana: {e}") from e

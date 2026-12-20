@@ -167,3 +167,26 @@ class ManzanasResumenOut(BaseModel):
     zona: int
     total_manzanas: int
     letras_manzanas: list[str]
+    
+class ManzanaMapaOut(BaseModel):
+    manzana_id: int
+    letra: str
+    completada: bool
+    veces_hecha: int
+    ultima_vez_hecha: Optional[date] = None
+    casas_senaladas: int = 0
+
+class TerritorioMapaItemOut(BaseModel):
+    territorio_id: int
+    numero: int
+    zona: int
+    estado: str  # "disponible" | "asignado" | "completado"
+    asignacion_id: Optional[int] = None
+    conductor: str = ""
+    fecha_asignado: Optional[date] = None
+    fecha_completado: Optional[date] = None
+    cantidad_abarcado: Optional[str] = None
+    manzanas: dict[str, ManzanaMapaOut]  # clave: "t14-b"
+
+class MapaEstadoOut(BaseModel):
+    territorios: dict[int, TerritorioMapaItemOut]

@@ -21,19 +21,17 @@ Reemplaza:
 """
 
 from datetime import date, timedelta
-
+import re
 from time import time
 from fastapi import HTTPException, status
 from typing import List
 
 from domain.territorio.repository import TerritorioRepositoryProtocol
-from domain.territorio.schema import (TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, SemanaConReporteOut, ManzanaHistorialOut)
-
-
+from domain.territorio.schema import (SemanaDisponible, ReporteTerritorioSemanal, TerritorioConAsignacionesOut, SugerenciaTerritorio, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut, AsignacionPosicionada, ManzanaHistorialOut)
 from core.utils import extraer_info_planilla, obtener_anio_servicio
 from domain.planilla.repository import PlanillaRepository
-from domain.territorio.schema import SemanaDisponible, ReporteTerritorioSemanal
 from domain.territorio.schema import ManzanasResumenOut
+
 # ─────────────────────────────────────────────
 # Configuración de rangos válidos y cache
 # ─────────────────────────────────────────────
@@ -81,6 +79,27 @@ def _enriquecer_sugerencia(
         "severidad": _calcular_severidad(dias),
     })
 
+def _parsear_cantidad_abarcado(texto: str | None, letras_validas: set[str]) -> set[str]:
+        if not texto:
+            return set()
+        t = texto.strip().lower()
+        if "completo" in t or "todo" in t:
+            return set(letras_validas)
+
+        resultado = set()
+        for parte in re.split(r"[,;\s]+", t):
+            if not parte:
+                continue
+            rango = re.match(r"^([a-z])-([a-z])$", parte)
+            if rango:
+                ini, fin = ord(rango.group(1)), ord(rango.group(2))
+                for code in range(min(ini, fin), max(ini, fin) + 1):
+                    letra = chr(code)
+                    if letra in letras_validas:
+                        resultado.add(letra)
+            elif len(parte) == 1 and parte in letras_validas:
+                resultado.add(parte)
+        return resultado
 
 # ─────────────────────────────────────────────
 # Servicio
@@ -450,36 +469,13 @@ class TerritorioService:
         datos = self.repo.obtener_reporte_por_rango(fecha_inicio, fecha_fin)
         return [ReporteTerritorioSemanal(**item) for item in datos]
     
-    def obtener_semanas_con_reportes(self) -> List[SemanaConReporteOut]:
-        """
-        Retorna todas las semanas disponibles con su respectivo listado
-        de reportes de territorios ya anidados para el frontend.
-        """
-        semanas = self.obtener_semanas_disponibles()
-        resultado = []
-
-        for semana in semanas:
-            reportes_semana = self.obtener_reporte_semanal(
-                fecha_inicio=semana.fecha_inicio,
-                fecha_fin=semana.fecha_fin
-            )
-            resultado.append(
-                SemanaConReporteOut(
-                    label=semana.label,
-                    fecha_inicio=semana.fecha_inicio,
-                    fecha_fin=semana.fecha_fin,
-                    reportes=reportes_semana
-                )
-            )
-
-        return resultado
     
     def obtener_veces_manzana_realizada(
-        self,
-        numero_territorio: int,
-        letra: str, 
-        solo_completadas: bool = False,
-        ) -> ManzanaHistorialOut:
+    self,
+    numero_territorio: int,
+    letra: str, 
+    solo_completadas: bool = False,
+    ) -> ManzanaHistorialOut:
         letra_limpia = (letra or "").strip().lower()
         if not letra_limpia:
             raise HTTPException(
@@ -522,3 +518,65 @@ class TerritorioService:
                 detail=f"Territorio {numero} no encontrado",
             )
         return ManzanasResumenOut(**resumen)
+
+    def obtener_estado_mapa(self, zona: int | None = None, dias_completado: int = 30) -> dict:
+        rows = self.repo.obtener_estado_mapa(zona=zona)
+        hoy = date.today()
+        territorios: dict[int, dict] = {}
+
+        for r in rows:
+            num = r["numero"]
+            if num not in territorios:
+                asig_id = r["asignacion_id"]
+                f_comp = r["fecha_completado"]
+
+                if asig_id and f_comp is None:
+                    estado = "asignado"
+                elif asig_id and f_comp is not None and (hoy - f_comp).days <= dias_completado:
+                    estado = "completado"
+                else:
+                    estado = "disponible"
+
+                # Si pasó a disponible, no arrastramos datos de una asignación vieja como activa
+                es_activa_o_reciente = estado in ("asignado", "completado")
+
+                territorios[num] = {
+                    "territorio_id": r["territorio_id"],
+                    "numero": num,
+                    "zona": r["zona"],
+                    "estado": estado,
+                    "asignacion_id": asig_id if es_activa_o_reciente else None,
+                    "conductor": (r["conductor"] or "") if es_activa_o_reciente else "",
+                    "fecha_asignado": r["fecha_asignado"] if es_activa_o_reciente else None,
+                    "fecha_completado": f_comp if es_activa_o_reciente else None,
+                    "cantidad_abarcado": r["cantidad_abarcado"] if es_activa_o_reciente else None,
+                    "manzanas": {},
+                }
+
+            if r["manzana_id"]:
+                block_id = f"t{num}-{r['letra']}"
+                territorios[num]["manzanas"][block_id] = {
+                    "manzana_id": r["manzana_id"],
+                    "letra": r["letra"],
+                    "completada": bool(r["completada"]) if territorios[num]["estado"] != "disponible" else False,
+                    "veces_hecha": r["veces_hecha"],
+                    "ultima_vez_hecha": r["ultima_vez_hecha"],
+                    "casas_senaladas": r["casas_senaladas"],
+                }
+        for t in territorios.values():
+            if t["estado"] == "disponible":
+                continue
+            manzanas = t["manzanas"]
+            ya_tiene_detalle = any(m["completada"] for m in manzanas.values())
+            if not ya_tiene_detalle and t["cantidad_abarcado"]:
+                letras_validas = {m["letra"] for m in manzanas.values()}
+                completadas_texto = _parsear_cantidad_abarcado(
+                    t["cantidad_abarcado"], letras_validas
+                )
+                for m in manzanas.values():
+                    if m["letra"] in completadas_texto:
+                        m["completada"] = True
+
+        return {"territorios": territorios}
+    
+    

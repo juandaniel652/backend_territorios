@@ -113,3 +113,15 @@ class ItemAgendaConfirmar(BaseModel):
 class AgendaConfirmar(BaseModel):
     items: list[ItemAgendaConfirmar]
     conductor_default: str = "Sin Asignar" # Por si el usuario no eligió conductores todavía
+    
+class ManzanaToggleIn(BaseModel):
+    completada: bool
+
+class ManzanaToggleOut(BaseModel):
+    message: str
+    asignacion_id: int
+    manzana_id: int
+    letra: str
+    completada: bool
+    cantidad_abarcado: str
+    fecha_completado: Optional[date] = None
