@@ -84,3 +84,25 @@ def require_admin(
             detail="Se requieren permisos de administrador",
         )
     return current_user
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. Acceso casas señaladas (clave compartida / token scopeado)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def require_acceso_casas_senaladas(
+    credentials: HTTPAuthorizationCredentials | None = Depends(casas_bearer_scheme),
+) -> dict:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Se requiere clave o token de acceso para casas señaladas",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return decode_casas_access_token(credentials.credentials)
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token inválido o expirado para casas señaladas",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
