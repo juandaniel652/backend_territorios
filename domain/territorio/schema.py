@@ -190,3 +190,7 @@ class TerritorioMapaItemOut(BaseModel):
 
 class MapaEstadoOut(BaseModel):
     territorios: dict[int, TerritorioMapaItemOut]
+
+class ComparacionTerritorioGanadorOut(BaseModel):
+    ganador_numero: int | None
+    ultima_fecha: date | None

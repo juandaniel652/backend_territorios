@@ -39,6 +39,7 @@ from domain.territorio.schema import (
     AsignacionPosicionada,
     ManzanaHistorialOut,
     ManzanasResumenOut,
+    ComparacionTerritorioGanadorOut
 )
 from core.utils import extraer_info_planilla, obtener_anio_servicio
 from domain.planilla.repository import PlanillaRepository
@@ -611,3 +612,38 @@ class TerritorioService:
                 )
             )
         return resultado
+    
+    def comparar_territorios(
+        self, territorio_a: int, territorio_b: int
+    ) -> ComparacionTerritorioGanadorOut:
+        if territorio_a == territorio_b:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Los territorios deben ser distintos",
+            )
+    
+        rows = self.repo.obtener_ultimas_fechas_territorios([territorio_a, territorio_b])
+        por_num = {r["numero"]: r["ultima_fecha"] for r in rows}
+    
+        if territorio_a not in por_num or territorio_b not in por_num:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Territorio no encontrado",
+            )
+    
+        fecha_a = por_num[territorio_a]
+        fecha_b = por_num[territorio_b]
+    
+        # Si ambos nunca tuvieron asignación, empate sin ganador
+        if fecha_a is None and fecha_b is None:
+            return ComparacionTerritorioGanadorOut(ganador_numero=None, ultima_fecha=None)
+    
+        # Quien nunca se asignó (o tiene fecha más vieja) gana por antigüedad
+        if fecha_a is None:
+            return ComparacionTerritorioGanadorOut(ganador_numero=territorio_a, ultima_fecha=None)
+        if fecha_b is None:
+            return ComparacionTerritorioGanadorOut(ganador_numero=territorio_b, ultima_fecha=None)
+    
+        if fecha_a <= fecha_b:
+            return ComparacionTerritorioGanadorOut(ganador_numero=territorio_a, ultima_fecha=fecha_a)
+        return ComparacionTerritorioGanadorOut(ganador_numero=territorio_b, ultima_fecha=fecha_b)

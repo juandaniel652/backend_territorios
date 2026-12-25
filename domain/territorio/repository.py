@@ -430,3 +430,16 @@ class TerritorioRepository:
         """)
         params = {"zona": zona} if zona is not None else {}
         return [dict(r) for r in self.db.execute(sql, params).mappings().all()]
+    
+    def obtener_ultimas_fechas_territorios(self, numeros: list[int]) -> list[dict]:
+        query = text("""
+            SELECT
+                t.numero,
+                MAX(COALESCE(a.fecha_completado, a.fecha_asignado)) AS ultima_fecha
+            FROM public.territorios t
+            LEFT JOIN public.asignaciones a ON a.territorio_id = t.id
+            WHERE t.numero = ANY(:numeros)
+            GROUP BY t.numero
+        """)
+        res = self.db.execute(query, {"numeros": numeros})
+        return [dict(r) for r in res.mappings().all()]

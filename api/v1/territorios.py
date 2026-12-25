@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from domain.territorio.model import Territorio
 from domain.asignacion.model import Asignacion
 from domain.conductor.model import Conductor
-from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut,  SemanaDisponible, ReporteTerritorioSemanal, SemanaConReporteOut,ManzanaHistorialOut, ManzanasResumenOut, MapaEstadoOut
+from domain.territorio.schema import TerritorioConAsignacionesOut, SugerenciasOut, TerritorioPlanillaInfo, HistorialPosicionadoOut,  SemanaDisponible, ReporteTerritorioSemanal, SemanaConReporteOut,ManzanaHistorialOut, ManzanasResumenOut, MapaEstadoOut,ComparacionTerritorioGanadorOut
 
 from core.database import get_db
 from domain.territorio.repository import TerritorioRepository
@@ -32,6 +32,7 @@ from typing import List
 from api.deps import get_asignacion_service
 from domain.asignacion.service import AsignacionService
 from domain.asignacion.schema import AgendaConfirmar
+from domain.territorio.service import TerritorioService
 from domain.planilla.repository import PlanillaRepository # Nuevo import para el repo de planillas
 
 
@@ -51,7 +52,15 @@ def get_territorio_service(db: Session = Depends(get_db)) -> TerritorioService:
     return TerritorioService(repo, planilla_repo=planilla_repo)
 
 
-# ── Endpoints ────────────────────────────────────────────────────────────────
+# ── Endpoints ───────────────────────────────────────────────────────────────
+
+@router.get("/comparar", response_model=ComparacionTerritorioGanadorOut)
+def comparar_territorios(
+    territorio_a: int = Query(..., ge=1),
+    territorio_b: int = Query(..., ge=1),
+    service: TerritorioService = Depends(get_territorio_service),
+):
+    return service.comparar_territorios(territorio_a, territorio_b)
 
 @router.get(
     "/sugerencias",
@@ -211,3 +220,4 @@ def veces_manzana_realizada(
         letra=letra,
         solo_completadas=solo_completadas,
     )
+    
